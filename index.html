@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Nails Design - Minha Agenda</title>
+    
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0a192f">
+    
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="apple-touch-icon" href="logo_nails.png">
+    <link rel="icon" type="image/png" href="logo_nails.png">
+
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Montserrat:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <style>
+        :root {
+            --gold: #c5a059; --navy: #0a192f; --cream: #f9f7f2; --white: #ffffff;
+            --whatsapp: #25d366; --danger: #ff4d4f; --success: #52c41a;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Montserrat', sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { background-color: var(--cream); color: var(--navy); padding: 10px; overflow-x: hidden; }
+        .container { max-width: 400px; margin: 0 auto; padding-bottom: 30px; }
+
+        header { text-align: center; margin-bottom: 10px; }
+        .logo-container { width: 90px; height: 90px; margin: 0 auto 8px; border-radius: 50%; overflow: hidden; box-shadow: 0 6px 20px rgba(0,0,0,0.08); background: white; display: flex; align-items: center; justify-content: center; }
+        .logo-container img { width: 100%; height: 100%; object-fit: cover; }
+        header h1 { font-family: 'Cinzel', serif; color: var(--gold); font-size: 1.2rem; letter-spacing: 1px; }
+
+        /* Navegação por Abas Estilo App */
+        .tabs-nav { display: flex; gap: 5px; margin-bottom: 15px; background: #e2dfd8; padding: 4px; border-radius: 12px; }
+        .tab-btn { flex: 1; padding: 10px; border: none; background: none; font-weight: 600; font-size: 0.7rem; border-radius: 8px; cursor: pointer; color: var(--navy); text-transform: uppercase; transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 6px; }
+        .tab-btn.active { background: var(--white); color: var(--gold); box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        .card { background: var(--white); padding: 15px; border-radius: 18px; box-shadow: 0 8px 25px rgba(0,0,0,0.04); margin-bottom: 15px; border: 1px solid rgba(197, 160, 89, 0.1); }
+        .input-group { margin-bottom: 8px; position: relative; }
+        label { display: block; font-size: 0.55rem; font-weight: 700; margin-bottom: 3px; color: var(--gold); text-transform: uppercase; }
+        input, select { width: 100%; padding: 12px; border: 1.5px solid #f2f2f2; border-radius: 10px; font-size: 0.85rem; outline: none; background: #fafafa; color: var(--navy); }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        
+        .btn-add { width: 100%; padding: 14px; background: var(--navy); color: white; border: none; border-radius: 10px; font-weight: 600; cursor: pointer; text-transform: uppercase; margin-top: 5px; font-size: 0.75rem; display: flex; align-items: center; justify-content: center; gap: 8px; }
+
+        .calendar-card { background: var(--white); border-radius: 18px; padding: 15px; box-shadow: 0 8px 25px rgba(0,0,0,0.04); margin-bottom: 15px; }
+        .calendar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; color: var(--gold); font-weight: 700; font-size: 0.85rem; }
+        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+        .day-name { font-size: 0.6rem; font-weight: 700; color: #ccc; text-transform: uppercase; padding-bottom: 5px; }
+        .day { height: 38px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 0.8rem; cursor: pointer; border-radius: 8px; position: relative; font-weight: 600; }
+        .day.today { color: var(--gold); border: 1px solid var(--gold); }
+        .day.selected { background: var(--gold); color: white !important; }
+        .day.has-app::after { content: ''; position: absolute; bottom: 4px; width: 5px; height: 5px; background: var(--gold); border-radius: 50%; }
+        .day.selected.has-app::after { background: white; }
+
+        .list-header-wrapper { display: flex; justify-content: space-between; align-items: center; margin: 10px 0; padding: 0 5px; }
+        .list-header { font-size: 0.7rem; font-weight: 700; color: var(--gold); text-transform: uppercase; }
+        .day-total { font-size: 0.75rem; font-weight: 600; color: var(--success); background: #f6ffed; padding: 4px 10px; border-radius: 20px; border: 1px solid #b7eb8f; }
+
+        /* Itens de Listagem Dinâmica */
+        .appointment-item, .data-item { background: white; padding: 12px; border-radius: 15px; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; border-left: 5px solid var(--gold); box-shadow: 0 4px 15px rgba(0,0,0,0.02); }
+        .info .time, .info .meta-info { font-weight: 700; color: var(--gold); font-size: 0.9rem; }
+        .info h4 { font-size: 0.95rem; color: var(--navy); }
+        .info p { font-size: 0.7rem; color: #999; }
+
+        .actions { display: flex; gap: 5px; }
+        .btn-action { border: none; width: 34px; height: 34px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 1rem; }
+        .btn-ws { background: #e8f9ee; color: var(--whatsapp); }
+        .btn-check { background: #f0f0f0; color: #ccc; }
+        .btn-check.done { background: #f6ffed; color: var(--success); }
+        .btn-del { background: #fff1f0; color: var(--danger); }
+
+        /* Modais de Alerta */
+        .custom-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(10, 25, 47, 0.6); z-index: 1000; align-items: center; justify-content: center; padding: 20px; backdrop-filter: blur(2px); }
+        .custom-modal.active { display: flex; }
+        .modal-content { background: var(--white); padding: 22px; border-radius: 18px; max-width: 320px; width: 100%; text-align: center; box-shadow: 0 15px 35px rgba(0,0,0,0.15); border: 1px solid rgba(197, 160, 89, 0.2); }
+        .modal-title { font-family: 'Cinzel', serif; color: var(--gold); font-size: 1.1rem; margin-bottom: 12px; font-weight: 700; }
+        .modal-text { font-size: 0.85rem; color: var(--navy); margin-bottom: 20px; line-height: 1.5; }
+        .modal-buttons { display: flex; gap: 10px; justify-content: center; }
+        .modal-btn { padding: 12px 24px; border: none; border-radius: 10px; font-weight: 600; font-size: 0.75rem; cursor: pointer; text-transform: uppercase; flex: 1; }
+        .modal-btn-confirm { background: var(--navy); color: white; }
+        .modal-btn-cancel { background: #f5f5f5; color: #777; }
+        .modal-btn-danger { background: var(--danger); color: white; }
+
+        /* Login */
+        .login-screen { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 90vh; padding: 10px; }
+        .login-card { background: var(--white); width: 100%; max-width: 350px; padding: 30px 20px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); border: 1px solid rgba(197, 160, 89, 0.15); text-align: center; }
+        .brand-sub { display: block; font-size: 0.65rem; color: #bbb; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 5px; }
+        .login-card h2 { font-family: 'Cinzel', serif; color: var(--gold); font-size: 1.4rem; margin-bottom: 25px; font-weight: 700; }
+        .btn-login { width: 100%; padding: 15px; background: var(--navy); color: white; border: none; border-radius: 10px; font-weight: 600; cursor: pointer; text-transform: uppercase; margin-top: 15px; font-size: 0.8rem; display: flex; align-items: center; justify-content: center; gap: 8px; }
+
+        .backup-wrapper { display: flex; justify-content: space-between; align-items: center; padding: 12px; margin-top: 20px; background: var(--white); border-radius: 15px; border: 1px dashed rgba(197, 160, 89, 0.3); }
+        .backup-title { font-size: 0.6rem; font-weight: 700; color: #bbb; text-transform: uppercase; }
+        .backup-actions { display: flex; gap: 8px; }
+        .btn-backup { background: none; border: none; font-size: 0.65rem; font-weight: 600; color: var(--gold); cursor: pointer; text-transform: uppercase; display: flex; align-items: center; gap: 4px; }
+        
+        .empty-state { text-align: center; padding: 20px; font-size: 0.85rem; color: #bbb; font-weight: 500; }
+    </style>
+</head>
+<body>
+
+<div id="loginScreen" class="login-screen">
+    <div class="login-card">
+        <div class="logo-container"><img src="logo_nails.png" alt="Nails Design"></div>
+        <span class="brand-sub">GP TECH</span>
+        <h2>Agenda Premium</h2>
+        <div class="input-group">
+            <label>Senha de Acesso</label>
+            <input type="password" id="loginPassword" placeholder="Digite a senha..." onkeypress="if(event.key === 'Enter') checkLogin()">
+        </div>
+        <button class="btn-login" onclick="checkLogin()"><i class="fa-solid fa-right-to-bracket"></i> Entrar</button>
+    </div>
+</div>
+
+<div class="container" id="mainApp" style="display: none;">
+    <header>
+        <div class="logo-container"><img src="logo_nails.png" alt="Nails Design"></div>
+        <h1>Nails Design</h1>
+    </header>
+
+    <div class="tabs-nav">
+        <button class="tab-btn active" onclick="switchTab('agenda', this)"><i class="fa-solid fa-calendar-days"></i> Agenda</button>
+        <button class="tab-btn" onclick="switchTab('clientes', this)"><i class="fa-solid fa-users"></i> Clientes</button>
+        <button class="tab-btn" onclick="switchTab('servicos', this)"><i class="fa-solid fa-hand-sparkles"></i> Serviços</button>
+    </div>
+
+    <div id="tab-agenda" class="tab-content active">
+        <div class="card">
+            <div class="input-group">
+                <label>Cliente</label>
+                <input type="text" id="clientName" list="clientsDatalist" placeholder="Nome da Cliente" onchange="autoFillClientPhone()">
+                <datalist id="clientsDatalist"></datalist>
+            </div>
+            <div class="input-group">
+                <label>WhatsApp</label>
+                <input type="tel" id="clientPhone" placeholder="Celular / WhatsApp">
+            </div>
+            <div class="grid-2">
+                <div class="input-group"><label>Hora</label><input type="time" id="appTime"></div>
+                <div class="input-group"><label>Data</label><input type="date" id="appDate"></div>
+            </div>
+            <div class="grid-2">
+                <div class="input-group">
+                    <label>Procedimento</label>
+                    <input type="text" id="appService" list="servicesDatalist" placeholder="Ex: Pé e Mão" onchange="autoFillServiceValue()">
+                    <datalist id="servicesDatalist"></datalist>
+                </div>
+                <div class="input-group"><label>Valor (R$)</label><input type="number" id="appValue" placeholder="0,00" step="0.01"></div>
+            </div>
+            <button class="btn-add" onclick="addAppointment()"><i class="fa-solid fa-calendar-plus"></i> Agendar Horário</button>
+        </div>
+
+        <div class="calendar-card">
+            <div class="calendar-header">
+                <span id="monthDisplay"></span>
+                <div style="display: flex; gap: 20px;">
+                    <span onclick="changeMonth(-1)" style="cursor:pointer; padding: 5px;"><i class="fa-solid fa-chevron-left"></i></span>
+                    <span onclick="changeMonth(1)" style="cursor:pointer; padding: 5px;"><i class="fa-solid fa-chevron-right"></i></span>
+                </div>
+            </div>
+            <div class="calendar-grid" id="calendarGrid"></div>
+        </div>
+
+        <div class="list-header-wrapper">
+            <div class="list-header" id="listDateTitle">Agendamentos</div>
+            <div class="day-total" id="dayTotal">Feito: R$ 0,00</div>
+        </div>
+        <div id="scheduleList"></div>
+    </div>
+
+    <div id="tab-clientes" class="tab-content">
+        <div class="card">
+            <div class="list-header" style="margin-bottom: 10px;">Cadastrar Cliente Manualmente</div>
+            <div class="input-group"><label>Nome</label><input type="text" id="manualClientName" placeholder="Nome Completo"></div>
+            <div class="input-group"><label>WhatsApp</label><input type="tel" id="manualClientPhone" placeholder="DDD + Número"></div>
+            <button class="btn-add" onclick="addNewClient()"><i class="fa-solid fa-user-plus"></i> Salvar Cliente</button>
+        </div>
+        <div class="list-header" style="margin: 10px 0 5px 5px;">Lista de Clientes Cadastradas</div>
+        <div id="clientsListContainer"></div>
+    </div>
+
+    <div id="tab-servicos" class="tab-content">
+        <div class="card">
+            <div class="list-header" style="margin-bottom: 10px;">Cadastrar Procedimento / Preço</div>
+            <div class="input-group"><label>Nome do Serviço</label><input type="text" id="manualServiceName" placeholder="Ex: Alongamento Fibra"></div>
+            <div class="input-group"><label>Valor Padrão (R$)</label><input type="number" id="manualServiceValue" placeholder="0,00" step="0.01"></div>
+            <button class="btn-add" onclick="addNewService()"><i class="fa-solid fa-plus"></i> Salvar Serviço</button>
+        </div>
+        <div class="list-header" style="margin: 10px 0 5px 5px;">Tabela de Preços Atuais</div>
+        <div id="servicesListContainer"></div>
+    </div>
+
+    <div class="backup-wrapper">
+        <span class="backup-title">Segurança de Dados</span>
+        <div class="backup-actions">
+            <button class="btn-backup" onclick="exportData()"><i class="fa-solid fa-download"></i> Exportar</button>
+            <button class="btn-backup" style="color: var(--navy)" onclick="document.getElementById('importFile').click()"><i class="fa-solid fa-upload"></i> Restaurar</button>
+            <input type="file" id="importFile" accept=".json" style="display: none;" onchange="importData(this)">
+        </div>
+    </div>
+</div>
+
+<div id="customModal" class="custom-modal">
+    <div class="modal-content">
+        <div id="modalTitle" class="modal-title">Aviso</div>
+        <div id="modalText" class="modal-text">Mensagem...</div>
+        <div class="modal-buttons">
+            <button id="modalCancelBtn" class="modal-btn modal-btn-cancel">Cancelar</button>
+            <button id="modalConfirmBtn" class="modal-btn modal-btn-confirm">OK</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentDate = new Date();
+    let selectedDate = new Date().toISOString().split('T')[0];
+    
+    // Bancos de Dados Isolados no localStorage (Iniciais nails_)
+    let appointments = JSON.parse(localStorage.getItem('nails_appointments')) || [];
+    let clients = JSON.parse(localStorage.getItem('nails_clients')) || [];
+    let services = JSON.parse(localStorage.getItem('nails_services')) || [
+        { name: 'Pé e Mão', value: 60.00 },
+        { name: 'Alongamento em Gel', value: 130.00 },
+        { name: 'Manutenção de Gel', value: 90.00 },
+        { name: 'Blindagem', value: 70.00 }
+    ];
+
+    window.onload = function() {
+        if(localStorage.getItem('nails_logged') === 'true') {
+            document.getElementById('loginScreen').style.display = 'none';
+            document.getElementById('mainApp').style.display = 'block';
+        }
+        document.getElementById('appDate').value = selectedDate;
+        updateDatalists();
+        renderCalendar(); 
+        renderAppointments();
+        renderClientsTab();
+        renderServicesTab();
+    };
+
+    // Navegação entre as Abas
+    function switchTab(tabId, btn) {
+        document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+        
+        document.getElementById(`tab-${tabId}`).classList.add('active');
+        btn.classList.add('active');
+    }
+
+    // Autocomplete Inteligente
+    function updateDatalists() {
+        const clientDL = document.getElementById('clientsDatalist');
+        clientDL.innerHTML = '';
+        clients.forEach(c => clientDL.innerHTML += `<option value="${c.name}">`);
+
+        const serviceDL = document.getElementById('servicesDatalist');
+        serviceDL.innerHTML = '';
+        services.forEach(s => serviceDL.innerHTML += `<option value="${s.name}">`);
+    }
+
+    function autoFillClientPhone() {
+        const name = document.getElementById('clientName').value;
+        const found = clients.find(c => c.name.toLowerCase() === name.toLowerCase());
+        if(found) document.getElementById('clientPhone').value = found.phone;
+    }
+
+    function autoFillServiceValue() {
+        const name = document.getElementById('appService').value;
+        const found = services.find(s => s.name.toLowerCase() === name.toLowerCase());
+        if(found) document.getElementById('appValue').value = found.value;
+    }
+
+    // Login Seguro Permanente
+    async function sha256(str) {
+        const buf = new TextEncoder().encode(str);
+        const hash = await crypto.subtle.digest('SHA-256', buf);
+        return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    async function checkLogin() {
+        const pass = document.getElementById('loginPassword').value;
+        const hashedPass = await sha256(pass);
+        if(hashedPass === 'bd82cc586ed56e1b1c071447fea0e03d0c861792f26bedd2a5651fa8e26f6c2d') {
+            localStorage.setItem('nails_logged', 'true');
+            document.getElementById('loginScreen').style.display = 'none';
+            document.getElementById('mainApp').style.display = 'block';
+        } else {
+            customAlert("Senha incorreta! Tente novamente.");
+        }
+    }
+
+    // Ações de Agendamento (Com salvamento automático de novos cadastros)
+    function addAppointment() {
+        const name = document.getElementById('clientName').value.trim();
+        let phone = document.getElementById('clientPhone').value.replace(/\D/g, '');
+        const time = document.getElementById('appTime').value;
+        const date = document.getElementById('appDate').value;
+        const service = document.getElementById('appService').value.trim();
+        const value = document.getElementById('appValue').value || '0';
+
+        if(!name || !time || !date) return customAlert("Preencha Nome da Cliente, Hora e Data.");
+
+        const hasClash = appointments.some(a => a.date === date && a.time === time);
+
+        const executeAdd = () => {
+            // Inteligência: Salva cliente automaticamente caso não exista no banco
+            if(!clients.some(c => c.name.toLowerCase() === name.toLowerCase())) {
+                clients.push({ name, phone });
+                localStorage.setItem('nails_clients', JSON.stringify(clients));
+            }
+            // Inteligência: Salva o procedimento automaticamente se for inédito
+            if(!services.some(s => s.name.toLowerCase() === service.toLowerCase())) {
+                services.push({ name: service, value: parseFloat(value) });
+                localStorage.setItem('nails_services', JSON.stringify(services));
+            }
+
+            appointments.push({
+                id: Date.now(), name, phone, time, date, service, value: parseFloat(value), status: 'pending'
+            });
+
+            localStorage.setItem('nails_appointments', JSON.stringify(appointments));
+            selectedDate = date;
+            
+            // Limpa o painel e atualiza tudo
+            document.getElementById('clientName').value = ''; 
+            document.getElementById('clientPhone').value = ''; 
+            document.getElementById('appService').value = '';
+            document.getElementById('appValue').value = '';
+
+            updateDatalists(); renderCalendar(); renderAppointments(); renderClientsTab(); renderServicesTab();
+        };
+
+        if(hasClash) {
+            customConfirm("Aviso: Já existe um atendimento neste horário. Deseja agendar mesmo assim?", executeAdd);
+        } else {
+            executeAdd();
+        }
+    }
+
+    // Gerenciamento Manual de Clientes (Aba Clientes)
+    function addNewClient() {
+        const name = document.getElementById('manualClientName').value.trim();
+        const phone = document.getElementById('manualClientPhone').value.replace(/\D/g, '');
+        if(!name) return customAlert("Digite o nome da cliente.");
+        if(clients.some(c => c.name.toLowerCase() === name.toLowerCase())) return customAlert("Esta cliente já está cadastrada.");
+
+        clients.push({ name, phone });
+        localStorage.setItem('nails_clients', JSON.stringify(clients));
+        document.getElementById('manualClientName').value = '';
+        document.getElementById('manualClientPhone').value = '';
+        updateDatalists(); renderClientsTab();
+    }
+
+    function removeClient(index) {
+        customConfirm("Excluir cliente do banco de dados? Isso não apagará os agendamentos já feitos.", function() {
+            clients.splice(index, 1);
+            localStorage.setItem('nails_clients', JSON.stringify(clients));
+            updateDatalists(); renderClientsTab();
+        });
+    }
+
+    // Gerenciamento Manual de Serviços (Aba Serviços)
+    function addNewService() {
+        const name = document.getElementById('manualServiceName').value.trim();
+        const value = document.getElementById('manualServiceValue').value;
+        if(!name || !value) return customAlert("Preencha o nome e o valor padrão.");
+
+        services.push({ name, value: parseFloat(value) });
+        localStorage.setItem('nails_services', JSON.stringify(services));
+        document.getElementById('manualServiceName').value = '';
+        document.getElementById('manualServiceValue').value = '';
+        updateDatalists(); renderServicesTab();
+    }
+
+    function removeService(index) {
+        customConfirm("Remover este procedimento da lista de preços?", function() {
+            services.splice(index, 1);
+            localStorage.setItem('nails_services', JSON.stringify(services));
+            updateDatalists(); renderServicesTab();
+        });
+    }
+
+    // Renderizadores de Interface (Views)
+    function renderCalendar() {
+        const grid = document.getElementById('calendarGrid');
+        const display = document.getElementById('monthDisplay');
+        grid.innerHTML = '';
+        const year = currentDate.getFullYear();
+        const month = currentDate.getMonth();
+        const monthName = new Intl.DateTimeFormat('pt-BR', { month: 'long' }).format(currentDate);
+        display.innerText = `${monthName.charAt(0).toUpperCase() + monthName.slice(1)} ${year}`;
+        
+        const dayNames = ['D','S','T','Q','Q','S','S'];
+        dayNames.forEach(d => grid.innerHTML += `<div class="day-name">${d}</div>`);
+        
+        const firstDay = new Date(year, month, 1).getDay();
+        const totalDays = new Date(year, month + 1, 0).getDate();
+        
+        for(let i = 0; i < firstDay; i++) grid.innerHTML += `<div></div>`;
+        for(let d = 1; d <= totalDays; d++) {
+            const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+            const hasApp = appointments.some(a => a.date === dateStr);
+            grid.innerHTML += `<div class="day ${selectedDate === dateStr ? 'selected' : ''} ${hasApp ? 'has-app' : ''} ${new Date().toISOString().split('T')[0] === dateStr ? 'today' : ''}" onclick="selectDay('${dateStr}')">${d}</div>`;
+        }
+    }
+
+    function selectDay(date) { selectedDate = date; renderCalendar(); renderAppointments(); }
+    function changeMonth(step) { currentDate.setMonth(currentDate.getMonth() + step); renderCalendar(); }
+
+    function renderAppointments() {
+        const list = document.getElementById('scheduleList');
+        list.innerHTML = '';
+        const [y, m, d] = selectedDate.split('-');
+        document.getElementById('listDateTitle').innerText = `Agenda: ${d}/${m}/${y}`;
+        const filtered = appointments.filter(a => a.date === selectedDate).sort((a,b) => a.time.localeCompare(b.time));
+        
+        let revenueTotal = 0;
+        if(filtered.length === 0) { 
+            list.innerHTML = '<div class="empty-state">Nenhum atendimento marcado para este dia.</div>'; 
+            document.getElementById('dayTotal').innerText = 'Feito: R$ 0,00';
+            return; 
+        }
+
+        filtered.forEach(a => {
+            const isDone = a.status === 'done';
+            if(isDone) revenueTotal += parseFloat(a.value || 0);
+
+            list.innerHTML += `<div class="appointment-item" style="background: ${isDone ? '#f6ffed' : 'white'}; border-left-color: ${isDone ? '#52c41a' : '#c5a059'}">
+                <div class="info">
+                    <span class="time" style="color: ${isDone ? '#52c41a' : 'var(--gold)'}">${a.time}</span>
+                    <h4 style="color: ${isDone ? '#237804' : 'var(--navy)'}">${a.name}</h4>
+                    <p>${a.service || 'Nails'} • R$ ${parseFloat(a.value).toFixed(2).replace('.', ',')}</p>
+                </div>
+                <div class="actions">
+                    <button class="btn-action btn-ws" onclick="sendWhatsApp(${a.id})"><i class="fa-brands fa-whatsapp"></i></button>
+                    <button class="btn-action btn-check ${isDone ? 'done' : ''}" onclick="toggleStatus(${a.id})"><i class="fa-solid fa-check"></i></button>
+                    <button class="btn-action btn-del" onclick="deleteApp(${a.id})"><i class="fa-solid fa-trash-can"></i></button>
+                </div></div>`;
+        });
+        document.getElementById('dayTotal').innerText = `Feito: R$ ${revenueTotal.toFixed(2).replace('.', ',')}`;
+    }
+
+    function renderClientsTab() {
+        const container = document.getElementById('clientsListContainer');
+        container.innerHTML = '';
+        if(clients.length === 0) {
+            container.innerHTML = '<div class="empty-state">Nenhuma cliente registrada ainda.</div>';
+            return;
+        }
+        clients.sort((a,b) => a.name.localeCompare(b.name)).forEach((c, idx) => {
+            container.innerHTML += `<div class="data-item">
+                <div class="info">
+                    <h4>${c.name}</h4>
+                    <p><i class="fa-brands fa-whatsapp" style="color:#25d366"></i> ${c.phone || 'Sem número'}</p>
+                </div>
+                <button class="btn-action btn-del" onclick="removeClient(${idx})"><i class="fa-solid fa-user-minus"></i></button>
+            </div>`;
+        });
+    }
+
+    function renderServicesTab() {
+        const container = document.getElementById('servicesListContainer');
+        container.innerHTML = '';
+        services.sort((a,b) => a.name.localeCompare(b.name)).forEach((s, idx) => {
+            container.innerHTML += `<div class="data-item">
+                <div class="info">
+                    <h4>${s.name}</h4>
+                    <span class="meta-info">R$ ${parseFloat(s.value).toFixed(2).replace('.', ',')}</span>
+                </div>
+                <button class="btn-action btn-del" onclick="removeService(${idx})"><i class="fa-solid fa-trash-can"></i></button>
+            </div>`;
+        });
+    }
+
+    // Lógicas de Ação Secundárias
+    function sendWhatsApp(id) {
+        const a = appointments.find(x => x.id === id);
+        const dataFmt = a.date.split('-').reverse().join('/');
+        const e = (hex) => String.fromCodePoint(parseInt(hex, 16));
+        let msg = "Olá, " + a.name + "! " + e("2728") + " Confirmando seu horário na *Nails Design*.\n\n";
+        msg += e("1F5D3") + " *Data:* " + dataFmt + "\n";
+        msg += e("23F0") + " *Hora:* " + a.time + "\n";
+        msg += e("1F485") + " *Procedimento:* " + (a.service || 'Unhas') + "\n\n";
+        msg += e("26A0") + " _Em caso de não comparecimento sem aviso prévio, favor avisar com antecedência._\n\n";
+        msg += "Podemos confirmar? " + e("1F44D");
+        window.location.href = "https://api.whatsapp.com/send?phone=55" + a.phone + "&text=" + encodeURIComponent(msg);
+    }
+
+    function toggleStatus(id) { 
+        appointments = appointments.map(a => a.id === id ? {...a, status: a.status === 'pending' ? 'done' : 'pending'} : a); 
+        localStorage.setItem('nails_appointments', JSON.stringify(appointments));
+        renderCalendar(); renderAppointments();
+    }
+    
+    function deleteApp(id) { 
+        customConfirm("Deseja realmente apagar este agendamento?", function() {
+            appointments = appointments.filter(a => a.id !== id); 
+            localStorage.setItem('nails_appointments', JSON.stringify(appointments));
+            renderCalendar(); renderAppointments();
+        });
+    }
+
+    // Exportação e Importação de Backup Completo da Aplicação
+    function exportData() {
+        const bundle = { appointments, clients, services };
+        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(bundle));
+        const downloadAnchor = document.createElement('a');
+        downloadAnchor.setAttribute("href", dataStr);
+        downloadAnchor.setAttribute("download", `backup_minha_agenda_nails.json`);
+        document.body.appendChild(downloadAnchor);
+        downloadAnchor.click();
+        downloadAnchor.remove();
+    }
+
+    function importData(input) {
+        const file = input.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                const imported = JSON.parse(e.target.result);
+                if (imported.appointments && imported.clients && imported.services) {
+                    customConfirm("Atenção: Isso vai substituir todo o banco de dados atual (Agenda, Clientes e Preços). Continuar?", function() {
+                        appointments = imported.appointments;
+                        clients = imported.clients;
+                        services = imported.services;
+                        localStorage.setItem('nails_appointments', JSON.stringify(appointments));
+                        localStorage.setItem('nails_clients', JSON.stringify(clients));
+                        localStorage.setItem('nails_services', JSON.stringify(services));
+                        location.reload();
+                    });
+                } else {
+                    customAlert("Arquivo de backup inválido.");
+                }
+            } catch(err) {
+                customAlert("Erro ao processar o arquivo.");
+            }
+            input.value = '';
+        };
+        reader.readAsText(file);
+    }
+
+    // Modais Customizados de Interface
+    function customAlert(message) {
+        document.getElementById('modalTitle').innerText = "Aviso";
+        document.getElementById('modalText').innerText = message;
+        const btnConfirm = document.getElementById('modalConfirmBtn');
+        document.getElementById('modalCancelBtn').style.display = 'none';
+        btnConfirm.className = 'modal-btn modal-btn-confirm';
+        btnConfirm.onclick = closeCustomModal;
+        document.getElementById('customModal').classList.add('active');
+    }
+
+    function customConfirm(message, onConfirm) {
+        document.getElementById('modalTitle').innerText = "Confirmação";
+        document.getElementById('modalText').innerText = message;
+        const btnConfirm = document.getElementById('modalConfirmBtn');
+        const btnCancel = document.getElementById('modalCancelBtn');
+        btnCancel.style.display = 'block';
+        btnConfirm.className = 'modal-btn modal-btn-danger';
+        btnConfirm.onclick = function() { onConfirm(); closeCustomModal(); };
+        btnCancel.onclick = closeCustomModal;
+        document.getElementById('customModal').classList.add('active');
+    }
+
+    function closeCustomModal() { document.getElementById('customModal').remove('active'); location.reload(); }
+</script>
+</body>
+</html>
